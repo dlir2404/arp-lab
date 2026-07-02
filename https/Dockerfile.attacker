@@ -1,0 +1,11 @@
+FROM debian:bookworm-slim
+
+# Pre-install ARP poisoning and packet capture tools
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends \
+    dsniff \
+    tcpdump \
+    net-tools \
+    && rm -rf /var/lib/apt/lists/*
+
+CMD ["sleep", "infinity"]

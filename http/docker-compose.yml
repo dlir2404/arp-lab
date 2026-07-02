@@ -36,7 +36,9 @@ services:
 
   # ── Attacker ───────────────────────────────────────────────────
   attacker:
-    image: debian:bookworm-slim
+    build:
+      context: .
+      dockerfile: Dockerfile.attacker
     container_name: arp-attacker
     networks:
       lab:
