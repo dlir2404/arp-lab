@@ -6,7 +6,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This is an ARP (Address Resolution Protocol) poisoning demonstration lab for security education and testing. It creates a controlled Docker environment with three containers to demonstrate man-in-the-middle attacks via ARP spoofing.
 
-**Purpose**: Educational security lab showing how ARP poisoning enables traffic interception in local networks.
+**Purpose**: Educational security lab showing how ARP poisoning enables traffic interception in local networks, and how HTTPS/TLS protects against it.
+
+## Repository Structure
+
+The lab is organized into two separate demos:
+
+- **`http/`** - Vulnerable HTTP demo showing successful credential theft
+- **`https/`** - Protected HTTPS demo proving encryption defeats the attack
+
+Each folder is self-contained with its own `docker-compose.yml` and can be run independently.
 
 ## Architecture
 
@@ -24,26 +33,47 @@ Three Docker containers on an isolated bridge network (10.10.0.0/24):
    - Sends Authorization header with bearer token
    - Demonstrates normal client-server communication
 
-3. **Attacker** (`arp-attacker`, 10.10.0.99)
-   - Alpine container with `NET_ADMIN` and `NET_RAW` capabilities
+3. **Attacker** (`arp-attacker` or `arp-attacker-https`, 10.10.0.99)
+   - Debian container with `NET_ADMIN` and `NET_RAW` capabilities
    - Used to execute ARP poisoning attacks
    - Sits idle until attack script is manually executed
 
 ## Common Commands
 
-### Start the lab environment
+### HTTP Demo (Vulnerable)
+
+Start the HTTP lab:
 ```bash
+cd http/
 docker compose up -d
 ```
 
-### Stop the lab environment
+Execute the ARP poisoning attack:
+```bash
+docker exec -it arp-attacker sh /attack.sh
+```
+
+Stop the lab:
 ```bash
 docker compose down
 ```
 
-### Execute the ARP poisoning attack
+### HTTPS Demo (Protected)
+
+Start the HTTPS lab:
 ```bash
-docker exec -it arp-attacker sh attack.sh
+cd https/
+docker compose up -d
+```
+
+Execute the same ARP poisoning attack:
+```bash
+docker exec -it arp-attacker-https sh /attack.sh
+```
+
+Stop the lab:
+```bash
+docker compose down
 ```
 
 This will:

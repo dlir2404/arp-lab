@@ -28,11 +28,21 @@ Three Docker containers on an isolated network (10.10.0.0/24):
 - Docker and Docker Compose
 - Basic understanding of networking concepts (IP, MAC addresses, ARP)
 
-## Quick Start
+## Repository Structure
 
-### 1. Start the Lab Environment
+The lab is organized into two separate demos:
+
+- **`http/`** - Vulnerable HTTP demo showing successful attack
+- **`https/`** - Protected HTTPS demo showing encryption defense
+
+Each folder is self-contained with its own `docker-compose.yml` and can be run independently.
+
+## Quick Start - HTTP Demo (Vulnerable)
+
+### 1. Start the HTTP Lab Environment
 
 ```bash
+cd http/
 docker compose up -d
 ```
 
@@ -131,6 +141,70 @@ Press `Ctrl+C` to stop the attack, then shut down the environment:
 ```bash
 docker compose down
 ```
+
+## Proving HTTPS/TLS Protection
+
+Now let's demonstrate that HTTPS encryption protects against the same ARP poisoning attack.
+
+### 1. Start the HTTPS Lab Environment
+
+```bash
+cd ../https/
+docker compose up -d
+```
+
+The HTTPS server runs on port 3443 with TLS encryption. The client communicates over HTTPS.
+
+### 2. Execute the Same ARP Poisoning Attack
+
+```bash
+docker exec -it arp-attacker-https sh /attack.sh
+```
+
+The attack succeeds at the network layer - ARP tables are still poisoned and traffic flows through the attacker. However, observe what the attacker sees now:
+
+```
+...+.....+......+...E..4.@.@..E.
+.0W.*u9WGET /api/profile HTTP/1.1
+..........5J........r.....K..|.(.h...+./...
+,+.0...<...	........
+.(..).h..$..B....5..(.....4.P...K........
+..T.FS......c..Y.T.a..*i.+..n..'(...x.6.
+*u9Y.0W.HTTP/1.1 200 OK
+..+.y.V..../.....(..).F.$..j..@.#.......
+.D.k....Nf.>.........d.~................
+```
+
+**Key observation**: The attacker can see:
+- The HTTP method and path in the TLS handshake metadata
+- Encrypted binary data (`..T.FS......c..Y.T.a`)
+- **Cannot see Authorization headers**
+- **Cannot see API response data**
+- **Cannot read the bearer token or secrets**
+
+### 3. Compare: HTTP vs HTTPS Under Attack
+
+**HTTP (Vulnerable):**
+```
+Authorization: Bearer api-key-larry-2024
+{"user":"larry","role":"admin","token":"api-key-larry-2024","balance":99000000,"secret":"internal-signing-key-do-not-share"}
+```
+✗ All credentials and data visible in plaintext
+
+**HTTPS (Protected):**
+```
+..+.y.V..../.....(..).F.$..j..@.#.......
+.D.k....Nf.>.........d.~................
+```
+✓ All data encrypted - attacker sees only binary garbage
+
+### The Bottom Line
+
+- **ARP poisoning still succeeds** - MAC addresses are poisoned, traffic flows through attacker
+- **But TLS encryption makes the attack useless** - sensitive data remains protected
+- **This is why HTTPS is critical** on any untrusted network (public WiFi, shared networks, etc.)
+
+Even with complete control over the network layer (Layer 2), the attacker cannot break the encryption at the application layer (Layer 7).
 
 ## What This Demonstrates
 

@@ -1,0 +1,53 @@
+name: arp-lab-https
+
+networks:
+  lab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.20.0.0/24
+
+services:
+
+  # ── HTTPS Node.js API server ────────────────────────────────
+  server:
+    image: node:18-alpine
+    container_name: arp-server-https
+    networks:
+      lab:
+        ipv4_address: 10.20.0.10
+    volumes:
+      - ./server.js:/app/server.js:ro
+      - ./server-cert.pem:/app/server-cert.pem:ro
+      - ./server-key.pem:/app/server-key.pem:ro
+    working_dir: /app
+    command: node server.js
+
+  # ── Client calls HTTPS API every 4 seconds ─────────────────
+  client:
+    build: .
+    container_name: arp-client-https
+    networks:
+      lab:
+        ipv4_address: 10.20.0.20
+    volumes:
+      - ./client.sh:/client.sh:ro
+    command: sh /client.sh
+    depends_on:
+      - server
+
+  # ── Attacker ────────────────────────────────────────────────
+  attacker:
+    image: debian:bookworm-slim
+    container_name: arp-attacker-https
+    networks:
+      lab:
+        ipv4_address: 10.20.0.99
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    sysctls:
+      - net.ipv4.ip_forward=1
+    volumes:
+      - ./attack.sh:/attack.sh:ro
+    command: sleep infinity

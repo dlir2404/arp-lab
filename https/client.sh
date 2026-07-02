@@ -1,15 +1,15 @@
 #!/bin/sh
-# Client: gọi API mỗi 4 giây với Authorization header
-SERVER="http://10.10.0.10:3000"
+# Client: calls HTTPS API every 4 seconds
+SERVER="https://10.20.0.10:3443"
 
-echo "⏳  Đợi server sẵn sàng..."
-until curl -sf "$SERVER/health" > /dev/null 2>&1; do sleep 1; done
-echo "✅  Server ready, bắt đầu gửi request..."
+echo "⏳  Waiting for server..."
+until curl -sfk "$SERVER/health" > /dev/null 2>&1; do sleep 1; done
+echo "✅  Server ready, starting requests..."
 
 while true; do
   echo ""
   echo "── $(date '+%H:%M:%S') ──────────────────────"
-  curl -si \
+  curl -sik \
     -H "Authorization: Bearer api-key-larry-2024" \
     -H "Content-Type: application/json" \
     "$SERVER/api/profile"
