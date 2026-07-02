@@ -1,0 +1,51 @@
+name: arp-lab
+
+networks:
+  lab:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.10.0.0/24
+
+services:
+
+  # ── Node.js API server ──────────────────────────────────────────
+  server:
+    image: node:18-alpine
+    container_name: arp-server
+    networks:
+      lab:
+        ipv4_address: 10.10.0.10
+    volumes:
+      - ./server.js:/app/server.js:ro
+    working_dir: /app
+    command: node server.js
+
+  # ── Client gọi API mỗi 4 giây ─────────────────────────────────
+  client:
+    build: .
+    container_name: arp-client
+    networks:
+      lab:
+        ipv4_address: 10.10.0.20
+    volumes:
+      - ./client.sh:/client.sh:ro
+    command: sh /client.sh
+    depends_on:
+      - server
+
+  # ── Attacker ───────────────────────────────────────────────────
+  attacker:
+    image: debian:bookworm-slim
+    container_name: arp-attacker
+    networks:
+      lab:
+        ipv4_address: 10.10.0.99
+    cap_add:
+      - NET_ADMIN   # cần để gửi ARP packet tùy ý
+      - NET_RAW     # cần để tcpdump đọc raw packet
+    sysctls:
+      - net.ipv4.ip_forward=1
+    volumes:
+      - ./attack.sh:/attack.sh:ro
+    command: sleep infinity
